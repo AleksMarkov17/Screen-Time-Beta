@@ -131,7 +131,7 @@ fun UsageEditorScreen(onBack: () -> Unit) {
         val validHours = hours.toLongOrNull()
         val validMinutes = minutes.toLongOrNull()
         val valid = validHours != null && validMinutes != null &&
-            validHours in 0..24 && validMinutes in 0..59 && (validHours < 24 || validMinutes == 0L)
+            validHours in 0L..24L && validMinutes in 0L..59L && (validHours < 24 || validMinutes == 0L)
         AlertDialog(
             onDismissRequest = { selected = null },
             title = { Text(stringResource(R.string.editor_dialog_title, app.label)) },
