@@ -96,14 +96,7 @@ class DashboardRepository(
     suspend fun exportCsv(): String {
         val dao = db.usageDao()
         val raw = dao.hourlyBetween(ALL_FROM, ALL_TO).map(::toRow)
-        val adjusted = applyDisplayAdjustments(
-            raw,
-            dao.overridesBetween(ALL_FROM, ALL_TO).groupBy { it.date }.flatMap { (_, rows) ->
-                rows.map { (it.date to it.packageName) to it.foregroundMs }
-            }.toMapByPackageDate(),
-            dao.excludedPackages().toSet(),
-            LocalDate.now(),
-        )
+        val adjusted = applyDisplayAdjustmentsByDate(raw, dao.overridesBetween(ALL_FROM, ALL_TO), dao.excludedPackages().toSet())
         return Exporter.csv(adjusted, appMeta())
     }
 
@@ -157,9 +150,12 @@ class DashboardRepository(
         excluded: Set<String>,
     ): List<HourlyRow> {
         val byDate = overrides.groupBy { it.date }
-        return rows.groupBy { it.date }.toSortedMap().values.flatMap { dayRows ->
-            val day = dayRows.first().date
-            val dayOverrides = byDate[day.toString()].orEmpty().associate { it.packageName to it.foregroundMs }
+        val rowsByDate = rows.groupBy { it.date }
+        val dates = (rowsByDate.keys.map { it.toString() } + byDate.keys).distinct().sorted()
+        return dates.flatMap { dateText ->
+            val day = LocalDate.parse(dateText)
+            val dayRows = rowsByDate[day].orEmpty()
+            val dayOverrides = byDate[dateText].orEmpty().associate { it.packageName to it.foregroundMs }
             applyDisplayAdjustments(dayRows, dayOverrides, excluded, day)
         }
     }
@@ -180,7 +176,8 @@ class DashboardRepository(
             val indexes = result.indices.filter { result[it].packageName == pkg && result[it].date == date }
             if (indexes.isEmpty()) {
                 if (target > 0L) {
-                    result += HourlyRow(date, java.time.LocalTime.now().hour, pkg, target, 0, 0)
+                    val bucketHour = if (date == LocalDate.now()) java.time.LocalTime.now().hour else 12
+                    result += HourlyRow(date, bucketHour, pkg, target, 0, 0)
                 }
                 continue
             }
@@ -200,9 +197,6 @@ class DashboardRepository(
         }
         return result
     }
-
-    private fun List<Pair<Pair<String, String>, Long>>.toMapByPackageDate(): Map<String, Long> =
-        associate { (key, value) -> key.second to value }
 
     private companion object {
         const val ALL_FROM = "0000-00-00"
