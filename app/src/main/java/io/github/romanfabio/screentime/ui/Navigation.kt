@@ -18,6 +18,7 @@ import io.github.romanfabio.screentime.ui.debug.DebugScreen
 import io.github.romanfabio.screentime.ui.licenses.LicensesScreen
 import io.github.romanfabio.screentime.ui.onboarding.OnboardingScreen
 import io.github.romanfabio.screentime.ui.settings.SettingsScreen
+import io.github.romanfabio.screentime.ui.settings.UsageEditorScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -27,6 +28,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val DEBUG = "debug"
     const val LICENSES = "licenses"
+    const val EDITOR = "editor"
     const val APP_DETAIL = "app/{packageName}"
 
     fun appDetail(packageName: String) = "app/$packageName"
@@ -83,7 +85,11 @@ fun ScreenTimeApp() {
                 onBack = { navController.popBackStack() },
                 onOpenDebug = { navController.navigate(Routes.DEBUG) },
                 onOpenLicenses = { navController.navigate(Routes.LICENSES) },
+                onOpenEditor = { navController.navigate(Routes.EDITOR) },
             )
+        }
+        composable(Routes.EDITOR) {
+            UsageEditorScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.LICENSES) {
             LicensesScreen(onBack = { navController.popBackStack() })
