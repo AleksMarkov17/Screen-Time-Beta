@@ -16,9 +16,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HourlyAppUsageEntity::class,
         DailyDeviceEntity::class,
         AppInfoEntity::class,
+        DailyAppOverrideEntity::class,
+        ExcludedAppEntity::class,
         SyncStateEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,9 +35,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS daily_app_override (" +
+                        "packageName TEXT NOT NULL, date TEXT NOT NULL, foregroundMs INTEGER NOT NULL, " +
+                        "PRIMARY KEY(packageName, date))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS excluded_app (" +
+                        "packageName TEXT NOT NULL, PRIMARY KEY(packageName))",
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "screentime.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
