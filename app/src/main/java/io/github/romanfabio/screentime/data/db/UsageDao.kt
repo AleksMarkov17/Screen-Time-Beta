@@ -91,6 +91,29 @@ interface UsageDao {
     )
     suspend fun appTotalsBetween(fromDate: String, toDate: String): List<AppTotal>
 
+    // --- manual display adjustments -------------------------------------------------------------
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putDailyOverride(row: DailyAppOverrideEntity)
+
+    @Query("DELETE FROM daily_app_override WHERE packageName = :packageName AND date = :date")
+    suspend fun deleteDailyOverride(packageName: String, date: String)
+
+    @Query("SELECT * FROM daily_app_override WHERE date >= :fromDate AND date <= :toDate")
+    suspend fun overridesBetween(fromDate: String, toDate: String): List<DailyAppOverrideEntity>
+
+    @Query("SELECT * FROM daily_app_override WHERE date = :date")
+    suspend fun overridesForDate(date: String): List<DailyAppOverrideEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun addExcludedApp(row: ExcludedAppEntity)
+
+    @Query("DELETE FROM excluded_app WHERE packageName = :packageName")
+    suspend fun removeExcludedApp(packageName: String)
+
+    @Query("SELECT packageName FROM excluded_app")
+    suspend fun excludedPackages(): List<String>
+
     // --- app info / sync state ------------------------------------------------------------------
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
