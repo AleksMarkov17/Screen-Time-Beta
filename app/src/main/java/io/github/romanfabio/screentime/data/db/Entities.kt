@@ -66,6 +66,18 @@ data class AppInfoEntity(
     val hasLauncherIcon: Boolean = true,
 )
 
+/** A manual foreground-time value for one app on one local calendar day. */
+@Entity(tableName = "daily_app_override", primaryKeys = ["packageName", "date"])
+data class DailyAppOverrideEntity(
+    val packageName: String,
+    val date: String,
+    val foregroundMs: Long,
+)
+
+/** Apps in this table have their foreground time masked in every dashboard and detail view. */
+@Entity(tableName = "excluded_app")
+data class ExcludedAppEntity(@PrimaryKey val packageName: String)
+
 @Entity(tableName = "sync_state")
 data class SyncStateEntity(@PrimaryKey val key: String, val value: String)
 
